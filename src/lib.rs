@@ -11,7 +11,16 @@ use std::time::Duration;
 
 use anyhow::Result;
 
-use crate::model::ProbeResult;
+// Re-export commonly used types for convenience
+pub use crate::cache::CacheConfig;
+pub use crate::model::{
+    ArgumentSpec, ArgumentType, CommandTree, EnvVarSpec, Example, OptionSpec, OptionType,
+    ProbeResult, SubcommandSpec, ValidationRule, ValidationType,
+};
+pub use crate::completion::{generate_shell_completion, Shell};
+pub use crate::builder::{generate_command_builder, Language};
+pub use crate::api_docs::{generate_api_docs, DocFormat};
+pub use crate::validation::{validate_command, ValidationError, ValidationErrorType, ValidationResult};
 use crate::parser::{
     detect_help_flag, parse_arguments, parse_environment_variables, parse_examples,
     parse_options_from_sections, parse_options_from_usage_blocks, parse_subcommands, parse_usages,
@@ -30,6 +39,16 @@ pub struct ProbeConfig {
     pub require_help_flag: bool,
     /// Cache configuration.
     pub cache: Option<crate::cache::CacheConfig>,
+}
+
+impl Default for ProbeConfig {
+    fn default() -> Self {
+        Self {
+            timeout_secs: 5,
+            require_help_flag: false,
+            cache: None,
+        }
+    }
 }
 
 /// Common help flags to try automatically if none are detected.
@@ -97,6 +116,50 @@ async fn ensure_help_flag(
 ///
 /// This does NOT handle prompting or user interaction.
 /// Automatically tries common help flags if none are detected.
+///
+/// # Examples
+///
+/// Basic usage:
+/// ```no_run
+/// use helpprobe::{probe_command, ProbeConfig};
+///
+/// # async fn example() -> anyhow::Result<()> {
+/// let config = ProbeConfig::default();
+/// let result = probe_command("ls", &["--help".to_string()], &config).await?;
+///
+/// println!("Found {} options", result.options.len());
+/// println!("Found {} subcommands", result.subcommands.len());
+/// # Ok(())
+/// # }
+/// ```
+///
+/// With caching:
+/// ```no_run
+/// use helpprobe::{probe_command, ProbeConfig, CacheConfig};
+///
+/// # async fn example() -> anyhow::Result<()> {
+/// let config = ProbeConfig {
+///     timeout_secs: 10,
+///     require_help_flag: false,
+///     cache: Some(CacheConfig::default()),
+/// };
+///
+/// let result = probe_command("docker", &["--help".to_string()], &config).await?;
+/// # Ok(())
+/// # }
+/// ```
+///
+/// Automatic help flag detection (no need to provide --help):
+/// ```no_run
+/// use helpprobe::{probe_command, ProbeConfig};
+///
+/// # async fn example() -> anyhow::Result<()> {
+/// let config = ProbeConfig::default();
+/// // Will automatically try --help, -h, help, etc. if none detected
+/// let result = probe_command("git", &[], &config).await?;
+/// # Ok(())
+/// # }
+/// ```
 pub async fn probe_command(
     program: &str,
     args: &[String],
@@ -201,6 +264,24 @@ pub async fn probe_command(
 /// * `program` - The command to probe
 /// * `config` - Configuration for probing
 /// * `max_depth` - Maximum depth to recurse (prevents infinite loops)
+///
+/// # Examples
+///
+/// ```no_run
+/// use helpprobe::{discover_subcommand_hierarchy, ProbeConfig};
+///
+/// # async fn example() -> anyhow::Result<()> {
+/// let config = ProbeConfig::default();
+/// let subcommands = discover_subcommand_hierarchy("docker", &config, 2).await?;
+///
+/// for subcmd in subcommands {
+///     println!("{}: {}", subcmd.full_path, subcmd.description.unwrap_or_default());
+///     println!("  Options: {}", subcmd.options.len());
+///     println!("  Arguments: {}", subcmd.arguments.len());
+/// }
+/// # Ok(())
+/// # }
+/// ```
 pub async fn discover_subcommand_hierarchy(
     program: &str,
     config: &ProbeConfig,
@@ -231,6 +312,23 @@ pub async fn discover_subcommand_hierarchy(
 /// * `program` - The command to probe
 /// * `config` - Configuration for probing
 /// * `max_depth` - Maximum depth to recurse (default: 5, prevents infinite loops)
+///
+/// # Examples
+///
+/// ```no_run
+/// use helpprobe::{discover_all_subcommands, ProbeConfig};
+///
+/// # async fn example() -> anyhow::Result<()> {
+/// let config = ProbeConfig::default();
+/// let tree = discover_all_subcommands("git", &config, Some(3)).await?;
+///
+/// println!("Command: {}", tree.command);
+/// println!("Total commands discovered: {}", tree.total_commands);
+/// println!("Root options: {}", tree.options.len());
+/// println!("Top-level subcommands: {}", tree.subcommands.len());
+/// # Ok(())
+/// # }
+/// ```
 pub async fn discover_all_subcommands(
     program: &str,
     config: &ProbeConfig,

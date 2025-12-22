@@ -1,6 +1,6 @@
 [package]
 name = "helpprobe"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 authors = ["Byezy"] 
 description = "CLI tool discovery and automation framework that extracts structured information from command help text"

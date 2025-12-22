@@ -240,38 +240,209 @@ helpprobe --cache-dir /tmp/my-cache -- docker --help
 
 ## Library Usage
 
-Use `helpprobe` as a library in your Rust projects:
+Use `helpprobe` as a library in your Rust projects. Add it to your `Cargo.toml`:
+
+```toml
+[dependencies]
+helpprobe = "0.1.0"
+tokio = { version = "1", features = ["full"] }
+anyhow = "1.0"
+```
+
+### Basic Example
 
 ```rust
 use helpprobe::{probe_command, ProbeConfig};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    let config = ProbeConfig {
-        timeout_secs: 3,
-        require_help_flag: false,
-        cache: None, // Or Some(cache::CacheConfig::default())
-    };
+    // Use default configuration
+    let config = ProbeConfig::default();
     
-    let args = vec!["--help".to_string()];
-    let result = probe_command("ls", &args, &config).await?;
+    // Probe a command (help flag is automatically detected if missing)
+    let result = probe_command("ls", &[], &config).await?;
     
     println!("Found {} options", result.options.len());
     println!("Found {} subcommands", result.subcommands.len());
     println!("Found {} arguments", result.arguments.len());
     
+    // Access parsed data
+    for option in &result.options {
+        println!("Option: {:?}", option.long_flags);
+    }
+    
     Ok(())
 }
 ```
 
-### Available Modules
+### Advanced Examples
 
-- `helpprobe::parser` - Parsing functions for help text
-- `helpprobe::completion` - Shell completion generation
-- `helpprobe::builder` - Command builder code generation
-- `helpprobe::api_docs` - API documentation generation
-- `helpprobe::validation` - Command validation
-- `helpprobe::cache` - Caching functionality
+#### With Caching
+
+```rust
+use helpprobe::{probe_command, ProbeConfig, CacheConfig};
+
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+    let config = ProbeConfig {
+        timeout_secs: 10,
+        require_help_flag: false,
+        cache: Some(CacheConfig {
+            cache_dir: helpprobe::cache::default_cache_dir(),
+            enabled: true,
+            max_age_secs: Some(86400 * 7), // 7 days
+        }),
+    };
+    
+    let result = probe_command("docker", &["--help".to_string()], &config).await?;
+    // Subsequent calls will use cached results
+    Ok(())
+}
+```
+
+#### Generate Shell Completion
+
+```rust
+use helpprobe::{probe_command, generate_shell_completion, Shell, ProbeConfig};
+
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+    let config = ProbeConfig::default();
+    let result = probe_command("git", &[], &config).await?;
+    
+    // Generate Bash completion script
+    let bash_completion = generate_shell_completion(&result, Shell::Bash);
+    println!("{}", bash_completion);
+    
+    // Generate Zsh completion script
+    let zsh_completion = generate_shell_completion(&result, Shell::Zsh);
+    println!("{}", zsh_completion);
+    
+    Ok(())
+}
+```
+
+#### Generate Command Builder Code
+
+```rust
+use helpprobe::{probe_command, generate_command_builder, Language, ProbeConfig};
+
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+    let config = ProbeConfig::default();
+    let result = probe_command("docker", &[], &config).await?;
+    
+    // Generate Rust builder code
+    let rust_builder = generate_command_builder(&result, Language::Rust);
+    println!("{}", rust_builder);
+    
+    // Generate Python builder code
+    let python_builder = generate_command_builder(&result, Language::Python);
+    println!("{}", python_builder);
+    
+    Ok(())
+}
+```
+
+#### Validate Command Invocations
+
+```rust
+use helpprobe::{probe_command, validate_command, ProbeConfig};
+
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+    let config = ProbeConfig::default();
+    let result = probe_command("docker", &[], &config).await?;
+    
+    // Validate a command invocation
+    let validation = validate_command(
+        &result,
+        "docker",
+        &["run", "--image", "nginx", "--port", "8080"]
+    );
+    
+    if validation.is_valid {
+        println!("Command is valid!");
+    } else {
+        println!("Validation errors:");
+        for error in &validation.errors {
+            println!("  - {}: {}", error.error_type, error.message);
+        }
+    }
+    
+    Ok(())
+}
+```
+
+#### Discover All Subcommands
+
+```rust
+use helpprobe::{discover_all_subcommands, ProbeConfig};
+
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+    let config = ProbeConfig::default();
+    
+    // Recursively discover all subcommands
+    let tree = discover_all_subcommands("git", &config, Some(3)).await?;
+    
+    println!("Command: {}", tree.command);
+    println!("Total commands: {}", tree.total_commands);
+    println!("Root options: {}", tree.options.len());
+    
+    // Traverse subcommand hierarchy
+    fn print_subcommands(subcommands: &[helpprobe::SubcommandSpec], depth: usize) {
+        for subcmd in subcommands {
+            let indent = "  ".repeat(depth);
+            println!("{}{} - {}", indent, subcmd.full_path, 
+                     subcmd.description.as_deref().unwrap_or(""));
+            print_subcommands(&subcmd.subcommands, depth + 1);
+        }
+    }
+    
+    print_subcommands(&tree.subcommands, 0);
+    
+    Ok(())
+}
+```
+
+#### Generate API Documentation
+
+```rust
+use helpprobe::{probe_command, generate_api_docs, DocFormat, ProbeConfig};
+
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+    let config = ProbeConfig::default();
+    let result = probe_command("kubectl", &[], &config).await?;
+    
+    // Generate Markdown documentation
+    let markdown = generate_api_docs(&result, DocFormat::Markdown);
+    println!("{}", markdown);
+    
+    // Generate OpenAPI specification
+    let openapi = generate_api_docs(&result, DocFormat::OpenAPI);
+    println!("{}", openapi);
+    
+    Ok(())
+}
+```
+
+### Available Modules and Re-exports
+
+Commonly used types are re-exported at the crate root for convenience:
+
+- **Core API**: `probe_command`, `discover_all_subcommands`, `discover_subcommand_hierarchy`, `ProbeConfig`
+- **Models**: `ProbeResult`, `OptionSpec`, `ArgumentSpec`, `SubcommandSpec`, `CommandTree`, `OptionType`, `ArgumentType`
+- **Completion**: `generate_shell_completion`, `Shell`
+- **Builder**: `generate_command_builder`, `Language`
+- **API Docs**: `generate_api_docs`, `DocFormat`
+- **Validation**: `validate_command`, `ValidationResult`, `ValidationError`, `ValidationErrorType`
+- **Cache**: `CacheConfig`, `read_cache`, `write_cache`, `clear_cache`
+
+Additional modules available:
+- `helpprobe::parser` - Lower-level parsing functions for help text
+- `helpprobe::runner` - Command execution utilities
 
 ## Command-Line Options
 

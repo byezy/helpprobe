@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2025-12-22
+
+### Added
+- `Default` implementation for `ProbeConfig` for easier configuration
+- Re-exports of commonly used types at crate root for better ergonomics
+- Comprehensive library usage examples in README
+- Doc examples for key API functions (`probe_command`, `discover_subcommand_hierarchy`, `discover_all_subcommands`)
+
+### Changed
+- Improved API ergonomics - commonly used types now available directly from `helpprobe::`
+- Enhanced README with multiple library usage examples covering all major features
+- Better developer experience with `ProbeConfig::default()` for quick setup
+
+### Fixed
+- Fixed zsh completion generation to wrap logic in function to prevent history issues
+
 ## [0.1.0] - 2024-12-22
 
 ### Added
@@ -37,8 +53,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Discovery**: Recursive subcommand discovery
 - **Caching**: File-based caching with expiration and version tracking
 
-[Unreleased]: https://github.com/yourusername/helpprobe/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/yourusername/helpprobe/releases/tag/v0.1.0
+[Unreleased]: https://github.com/byezy/helpprobe/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/byezy/helpprobe/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/byezy/helpprobe/releases/tag/v0.1.0
 
 ---
 
