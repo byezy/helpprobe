@@ -2,7 +2,7 @@
 
 [All projects](../../WORKSPACE.md)
 
-Project record for this tree, reviewed 19 November 2026. Git facts are from this machine at review time, taken before this file was added.
+Project record for this tree, reviewed 20 December 2026. Git facts are from this machine at review time, taken before this file was added.
 
 | | |
 |---|---|
@@ -10,7 +10,7 @@ Project record for this tree, reviewed 19 November 2026. Git facts are from this
 | Kind | Tool or library |
 | Stack | Rust |
 | Repo | byezy/helpprobe |
-| State | clean, in sync, 2025-12-22 |
+| State | clean, in sync, 2026-11-23 |
 
 ## What it is
 
@@ -28,13 +28,13 @@ This folder is its own git repository.
 - Upstream: `origin/main`
 - Remote: https://github.com/byezy/helpprobe.git
 - Ahead / behind: 0 ahead, 0 behind
-- Commits: 2
-- Latest commit: 2025-12-22 `8450061` Release v0.2.0: API improvements and enhanced documentation
+- Commits: 4
+- Latest commit: 2026-11-23 `7ef7f87` Point workspace paths at ~/dev.
 - Working tree: clean
 
 ## Review
 
-Second pass on 16 November 2026. How this was judged, and how to refresh it, is in [_workspace/review/README.md](../../_workspace/review/README.md).
+Second pass on 20 December 2026. How this was judged, and how to refresh it, is in [_workspace/review/README.md](../../_workspace/review/README.md).
 
 Depth for this pass: a file census, the test filenames, the README, and the git snapshot. Tests were not executed. There is no coverage percentage.
 
